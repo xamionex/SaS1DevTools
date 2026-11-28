@@ -1,0 +1,64 @@
+# SaS1DevTools
+
+Note: AI was used for writing some of the code in this mod
+
+A dedicated developer and cheat menu for Salt and Sanctuary. It is separate from the built-in
+debug carousel and has its own config.
+
+This mod is part of the Salt and Sacrifice mod port for Salt and Sanctuary. It requires
+[SaltedBepInEx](https://github.com/xamionex/SaltedBepInEx).
+
+## Features
+
+Per player:
+
+- Godmode, invulnerable, infinite stamina, infinite poise and unstaggerable.
+- Infinite jumps, extra jumps, no fall damage, NoClip and movement speed.
+- NoClip speed and a speed boost while Shift or a shoulder button is held.
+
+Global:
+
+- HUD, FPS, monster info and a debug HUD.
+- Show or hide players, NPCs, monsters, bosses, pickups, smashables and map entities.
+- Free camera with WASD pan, Q/E speed and F/R zoom.
+- Camera zoom outside freecam.
+- Keybinds for the menu, freecam, HUD, zoom and each visibility filter.
+
+## Install
+
+1. Install SaltedBepInEx and check that the game starts through `run_bepinex.sh`.
+2. Copy `amione.SaS1DevTools.dll` into `BepInEx/plugins`.
+3. Start the game. Open "Dev Tools" above Exit in the main or pause menu, or press F9.
+
+Settings are in `BepInEx/config/amione.SaS1DevTools.cfg` and in Mod Options under the Dev Tools
+tab.
+
+## Controls
+
+- F9: toggle the menu.
+- F5: toggle freecam. WASD pan, Q/E speed, F/R zoom, Ctrl coarse, Alt fine.
+- F6: toggle the HUD. F7 and F8: zoom out and in outside freecam.
+- 1 through 7: visibility filters.
+- The menu uses the same navigation as SaS1ModOptions. The Keybinds category changes every
+  binding, including the gamepad defaults.
+
+## Limits
+
+- Freecam is global. In split-screen both halves use the same view.
+- Visibility filters are visual only. They do not remove collision, interaction or damage.
+- Hiding pickups skips their world glint spawn, but the pickups remain collectable.
+- No Fall Damage does not stop instant-death map columns.
+- Godmode and Invulnerable block damage events, but scripted grabs can still play.
+- Strong non-freecam zoom can reveal black beyond the map edge and shift background parallax.
+
+## Build
+
+The `lib/` folder must contain the game and BepInEx assemblies and is ignored by git.
+
+    mkdir -p lib
+    GAME="/path/to/Salt and Sanctuary"
+    cp "$GAME/Salt.exe" "$GAME/FNA.dll" "$GAME/Steamworks.NET.dll" lib/
+    cp "$GAME/BepInEx/core/"*.dll lib/
+    dotnet build -c Release
+
+The release is written to `SaS1DevTools.zip`.
