@@ -5,7 +5,7 @@
         <AssemblyName>amione.SaS1DevTools</AssemblyName>
         <Product>SaS1DevTools</Product>
         <ProductDescription>Developer and cheat menu for Salt and Sanctuary</ProductDescription>
-        <Version>1.0.0</Version>
+        <Version>1.0.1</Version>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <LangVersion>latest</LangVersion>
         <RestoreAdditionalProjectSources>
