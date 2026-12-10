@@ -6,6 +6,7 @@ using System.Timers;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.NET.Common;
+using ProjectTower.gamestate;
 
 namespace SaS1DevTools;
 
@@ -32,7 +33,20 @@ public class SaS1DevTools : BasePlugin
 
     internal PlayerCheats GetCheats(int playerId)
     {
-        return playerId == 1 ? Player2 : Player1;
+        return PlayerSlot(playerId) == 1 ? Player1 : Player2;
+    }
+
+    /// <summary>
+    ///     Maps a raw Player.ID to the Player 1 or Player 2 tab. Player 1 is the main player and
+    ///     Player 2 is the co-op player, regardless of which object index the game assigned.
+    /// </summary>
+    internal static int PlayerSlot(int playerId)
+    {
+        if (playerId == GameStateManager.mainPlayerIdx)
+            return 1;
+        if (playerId == GameStateManager.coopPlayerIdx)
+            return 2;
+        return playerId == 1 ? 2 : 1;
     }
 
     public override void Load()
