@@ -2,6 +2,8 @@
 
 Note: AI was used for writing some of the code in this mod
 
+When SaSTogether is installed, changing a per-player cheat setting, or starting with one already non-default, locks quick match and random invasions while it is non-default. Turning the setting back to its default unlocks immediately. Friends can still join, and the mod works without SaSTogether.
+
 A dedicated developer and cheat menu for Salt and Sanctuary. It is separate from the built-in
 debug carousel and has its own config.
 

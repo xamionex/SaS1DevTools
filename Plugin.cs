@@ -11,6 +11,7 @@ using ProjectTower.gamestate;
 namespace SaS1DevTools;
 
 [BepInPlugin(PluginInfo.PluginGuid, PluginInfo.PluginName, PluginInfo.PluginVersion)]
+[BepInDependency("LeonUzumakiX.SaSTogether", BepInDependency.DependencyFlags.SoftDependency)]
 public class SaS1DevTools : BasePlugin
 {
     internal static SaS1DevTools Instance;
@@ -94,6 +95,7 @@ public class SaS1DevTools : BasePlugin
 
         RegisterPlayerEntries("Player 1", Player1);
         RegisterPlayerEntries("Player 2", Player2);
+        HookMatchmakingGuard(Config);
 
         RegisterConfig(Global.ShowHud, "Global", "Visibility", "Show HUD", 1);
         RegisterConfig(Global.ShowFps, "Global", "Visibility", "Show FPS", 2);
@@ -186,6 +188,27 @@ public class SaS1DevTools : BasePlugin
         RegisterConfig(cheats.NoClip, modName, "Movement", "NoClip", 6);
         RegisterConfig(cheats.NoClipSpeed, modName, "Movement", "NoClip Speed", 7);
         RegisterConfig(cheats.MovementSpeedMult, modName, "Movement", "Movement Speed", 8, null, true);
+    }
+
+    /// <summary>
+    ///     Every per-player Dev Tools entry is a gameplay cheat for matchmaking purposes. The
+    ///     values are already bound; this subscribes to later changes and reports any value that
+    ///     is already non-default at startup.
+    /// </summary>
+    private static void HookMatchmakingGuard(ConfigFile configFile)
+    {
+        var settings = new Dictionary<ConfigEntryBase, string>();
+        foreach (DevConfig row in RegisteredConfigs)
+        {
+            if (row.GlobalEntry == null || row.IsAction)
+                continue;
+            if (row.ModName != "Player 1" && row.ModName != "Player 2")
+                continue;
+
+            settings[row.GlobalEntry] = "DevTools " + row.ModName + " " + row.DisplayName;
+        }
+
+        SaSTogetherBridge.Hook(configFile, PluginInfo.PluginGuid, settings);
     }
 
     public static void RegisterConfig(ConfigEntryBase entry, string modName, string category, string displayName,

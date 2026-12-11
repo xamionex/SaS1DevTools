@@ -3,13 +3,6 @@ using BepInEx.Configuration;
 
 namespace SaS1DevTools;
 
-internal static class PluginInfo
-{
-    public const string PluginGuid = "amione.SaS1DevTools";
-    public const string PluginName = "SaS1DevTools";
-    public const string PluginVersion = "1.0.0";
-}
-
 /// <summary>
 ///     One row in the Dev Tools menu. A row is either a config entry or an action that runs when accepted.
 ///     Actions are used for reset buttons.
