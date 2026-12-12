@@ -5,7 +5,8 @@ Note: AI was used for writing some of the code in this mod
 When SaSTogether is installed, changing a per-player cheat setting, or starting with one already non-default, locks quick match and random invasions while it is non-default. Turning the setting back to its default unlocks immediately. Friends can still join, and the mod works without SaSTogether.
 
 A dedicated developer and cheat menu for Salt and Sanctuary. It is separate from the built-in
-debug carousel and has its own config.
+debug carousel and has its own config. The settings live in the in-game Dev Tools menu, not a
+Mod Options tab.
 
 This mod is part of the Salt and Sacrifice mod port for Salt and Sanctuary. It requires
 [SaltedBepInEx](https://github.com/xamionex/SaltedBepInEx).
@@ -24,23 +25,23 @@ Global:
 - Show or hide players, NPCs, monsters, bosses, pickups, smashables and map entities.
 - Free camera with WASD pan, Q/E speed and F/R zoom.
 - Camera zoom outside freecam.
-- Keybinds for the menu, freecam, HUD, zoom and each visibility filter.
+- Keybinds for the menu, freecam, HUD and zoom.
 
 ## Install
 
 1. Install SaltedBepInEx and check that the game starts through `run_bepinex.sh`.
-2. Copy `amione.SaS1DevTools.dll` into `BepInEx/plugins`.
+2. Copy `amione.SaS1DevTools.dll` into `BepInEx/plugins/SaS1DevTools/`.
 3. Start the game. Open "Dev Tools" above Exit in the main or pause menu, or press F9.
 
-Settings are in `BepInEx/config/amione.SaS1DevTools.cfg` and in Mod Options under the Dev Tools
-tab.
+Settings are in `BepInEx/config/amione.SaS1DevTools.cfg` and in the Dev Tools menu.
 
 ## Controls
 
 - F9: toggle the menu.
-- F5: toggle freecam. WASD pan, Q/E speed, F/R zoom, Ctrl coarse, Alt fine.
-- F6: toggle the HUD. F7 and F8: zoom out and in outside freecam.
-- 1 through 7: visibility filters.
+- F5: toggle freecam. WASD pan, Q/E speed, F/R zoom, Ctrl coarse, Alt fine. Gamepad RS+LS.
+- F6: toggle the HUD. Gamepad LS+B.
+- F7 and F8: zoom out and in outside freecam. Gamepad RS+D-pad left and RS+D-pad right.
+- Visibility filters are changed in the menu's Visibility category.
 - The menu uses the same navigation as SaS1ModOptions. The Keybinds category changes every
   binding, including the gamepad defaults.
 
@@ -50,6 +51,8 @@ tab.
 - Visibility filters are visual only. They do not remove collision, interaction or damage.
 - Hiding pickups skips their world glint spawn, but the pickups remain collectable.
 - No Fall Damage does not stop instant-death map columns.
+- HUD, FPS and monster info are reasserted every frame, so these settings win over the game's
+  built-in debug toggles while DevTools is loaded.
 - Godmode and Invulnerable block damage events, but scripted grabs can still play.
 - Strong non-freecam zoom can reveal black beyond the map edge and shift background parallax.
 

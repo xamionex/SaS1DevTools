@@ -16,8 +16,9 @@ internal sealed class GlobalSettings
     // Fixed pad codes used by the default keybinds, matching Keybind.PadXxx.
     private const int PadRs = Keybind.PadRs;
     private const int PadLs = Keybind.PadLs;
-    private const int PadBack = Keybind.PadBack;
-    private const int PadDUp = Keybind.PadDUp;
+    private const int PadB = Keybind.PadB;
+    private const int PadDLeft = Keybind.PadDLeft;
+    private const int PadDRight = Keybind.PadDRight;
 
     public readonly ConfigEntry<bool> MonsterInfo;
     public readonly ConfigEntry<bool> ShowFps;
@@ -41,13 +42,6 @@ internal sealed class GlobalSettings
     public readonly Keybind ToggleHudBind;
     public readonly Keybind ZoomOutBind;
     public readonly Keybind ZoomInBind;
-    public readonly Keybind TogglePlayersBind;
-    public readonly Keybind ToggleNpcsBind;
-    public readonly Keybind ToggleMonstersBind;
-    public readonly Keybind ToggleBossesBind;
-    public readonly Keybind TogglePickupsBind;
-    public readonly Keybind ToggleSmashablesBind;
-    public readonly Keybind ToggleMapEntitiesBind;
 
     /// <summary>True while the free camera owns the scroll position.</summary>
     public bool FreeCamActive;
@@ -104,28 +98,14 @@ internal sealed class GlobalSettings
             "None|F5|" + PadRs + "|" + PadLs + "|1",
             "Toggle freecam. Default keyboard F5, gamepad RS+LS."));
         ToggleHudBind = new Keybind(config.Bind(keybinds, "ToggleHUD",
-            "None|F6|" + PadLs + "|" + PadBack + "|1",
-            "Toggle the HUD. Default keyboard F6, gamepad LS+Back."));
+            "None|F6|" + PadLs + "|" + PadB + "|1",
+            "Toggle the HUD. Default keyboard F6, gamepad LS+B."));
         ZoomOutBind = new Keybind(config.Bind(keybinds, "ZoomOut",
-            "None|F7|" + PadRs + "|" + PadBack + "|1",
-            "Zoom the camera out outside freecam. Default keyboard F7, gamepad RS+Back."));
+            "None|F7|" + PadRs + "|" + PadDLeft + "|1",
+            "Zoom the camera out outside freecam. Default keyboard F7, gamepad RS+D-pad left."));
         ZoomInBind = new Keybind(config.Bind(keybinds, "ZoomIn",
-            "None|F8|" + PadRs + "|" + PadDUp + "|1",
-            "Zoom the camera in outside freecam. Default keyboard F8, gamepad RS+D-pad up."));
-        TogglePlayersBind = new Keybind(config.Bind(keybinds, "TogglePlayers", "None|D1|0|0|1",
-            "Toggle player character visibility. Default keyboard 1."));
-        ToggleNpcsBind = new Keybind(config.Bind(keybinds, "ToggleNPCs", "None|D2|0|0|1",
-            "Toggle NPC visibility. Default keyboard 2."));
-        ToggleMonstersBind = new Keybind(config.Bind(keybinds, "ToggleMonsters", "None|D3|0|0|1",
-            "Toggle monster visibility. Default keyboard 3."));
-        ToggleBossesBind = new Keybind(config.Bind(keybinds, "ToggleBosses", "None|D4|0|0|1",
-            "Toggle boss visibility. Default keyboard 4."));
-        TogglePickupsBind = new Keybind(config.Bind(keybinds, "TogglePickups", "None|D5|0|0|1",
-            "Toggle world pickup visibility. Default keyboard 5."));
-        ToggleSmashablesBind = new Keybind(config.Bind(keybinds, "ToggleSmashables", "None|D6|0|0|1",
-            "Toggle smashable visibility. Default keyboard 6."));
-        ToggleMapEntitiesBind = new Keybind(config.Bind(keybinds, "ToggleMapEntities", "None|D7|0|0|1",
-            "Toggle map entity visibility. Default keyboard 7."));
+            "None|F8|" + PadRs + "|" + PadDRight + "|1",
+            "Zoom the camera in outside freecam. Default keyboard F8, gamepad RS+D-pad right."));
     }
 
     /// <summary>

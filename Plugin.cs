@@ -120,13 +120,6 @@ public class SaS1DevTools : BasePlugin
         RegisterKeybind(Global.ToggleHudBind.Config, "Global", "Keybinds", "Toggle HUD", 43);
         RegisterKeybind(Global.ZoomOutBind.Config, "Global", "Keybinds", "Zoom Out (Non-Freecam)", 44);
         RegisterKeybind(Global.ZoomInBind.Config, "Global", "Keybinds", "Zoom In (Non-Freecam)", 45);
-        RegisterKeybind(Global.TogglePlayersBind.Config, "Global", "Keybinds", "Toggle Players", 46);
-        RegisterKeybind(Global.ToggleNpcsBind.Config, "Global", "Keybinds", "Toggle NPCs", 47);
-        RegisterKeybind(Global.ToggleMonstersBind.Config, "Global", "Keybinds", "Toggle Monsters", 48);
-        RegisterKeybind(Global.ToggleBossesBind.Config, "Global", "Keybinds", "Toggle Bosses", 49);
-        RegisterKeybind(Global.TogglePickupsBind.Config, "Global", "Keybinds", "Toggle Pickups", 50);
-        RegisterKeybind(Global.ToggleSmashablesBind.Config, "Global", "Keybinds", "Toggle Smashables", 51);
-        RegisterKeybind(Global.ToggleMapEntitiesBind.Config, "Global", "Keybinds", "Toggle Map Entities", 52);
 
         RegisterAction("Global", "Camera", "Toggle Freecam", 25,
             delegate { Global.ToggleFreeCam(); });

@@ -30,10 +30,6 @@ internal static class CheatPatches
     private static readonly Dictionary<int, Vector2> NoClipHold = new();
 
     private static bool _hotkeyHeld;
-    private static bool _globalsApplied;
-    private static bool _lastShowHud;
-    private static bool _lastShowFps;
-    private static bool _lastMonsterInfo;
 
     private static PlayerCheats GetCheats(Character c)
     {
@@ -120,25 +116,10 @@ internal static class CheatPatches
 
         var global = SaS1DevTools.Instance.Global;
 
-        if (!_globalsApplied || _lastShowHud != global.ShowHud.Value)
-        {
-            DebugMgr.hudMode = global.ShowHud.Value;
-            _lastShowHud = global.ShowHud.Value;
-        }
-
-        if (!_globalsApplied || _lastShowFps != global.ShowFps.Value)
-        {
-            DebugMgr.showFPS = global.ShowFps.Value;
-            _lastShowFps = global.ShowFps.Value;
-        }
-
-        if (!_globalsApplied || _lastMonsterInfo != global.MonsterInfo.Value)
-        {
-            DebugMgr.monsterInfoMode = global.MonsterInfo.Value;
-            _lastMonsterInfo = global.MonsterInfo.Value;
-        }
-
-        _globalsApplied = true;
+        // Reassert every frame so the config wins if the game's debug menu changes these flags.
+        DebugMgr.hudMode = global.ShowHud.Value;
+        DebugMgr.showFPS = global.ShowFps.Value;
+        DebugMgr.monsterInfoMode = global.MonsterInfo.Value;
     }
 
     private static void HandleHotkey()

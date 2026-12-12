@@ -30,13 +30,6 @@ internal static class CameraPatch
     // press and a keyboard press both fire exactly once.
     internal const int BindFreecam = 0;
     internal const int BindToggleHud = 1;
-    internal const int BindTogglePlayers = 2;
-    internal const int BindToggleNpcs = 3;
-    internal const int BindToggleMonsters = 4;
-    internal const int BindToggleBosses = 5;
-    internal const int BindTogglePickups = 6;
-    internal const int BindToggleSmashables = 7;
-    internal const int BindToggleMapEntities = 8;
     private const int BindCount = 16;
 
     // SaS2 uses the same continuous step for the outside-freecam zoom binds.
@@ -116,48 +109,6 @@ internal static class CameraPatch
             if (TogglePressed(BindToggleHud, global.ToggleHudBind, keyboard, pad, padIndex))
             {
                 global.ShowHud.Value = !global.ShowHud.Value;
-                visibilityChanged = true;
-            }
-
-            if (TogglePressed(BindTogglePlayers, global.TogglePlayersBind, keyboard, pad, padIndex))
-            {
-                global.ShowPlayers.Value = !global.ShowPlayers.Value;
-                visibilityChanged = true;
-            }
-
-            if (TogglePressed(BindToggleNpcs, global.ToggleNpcsBind, keyboard, pad, padIndex))
-            {
-                global.ShowNpcs.Value = !global.ShowNpcs.Value;
-                visibilityChanged = true;
-            }
-
-            if (TogglePressed(BindToggleMonsters, global.ToggleMonstersBind, keyboard, pad, padIndex))
-            {
-                global.ShowMonsters.Value = !global.ShowMonsters.Value;
-                visibilityChanged = true;
-            }
-
-            if (TogglePressed(BindToggleBosses, global.ToggleBossesBind, keyboard, pad, padIndex))
-            {
-                global.ShowBosses.Value = !global.ShowBosses.Value;
-                visibilityChanged = true;
-            }
-
-            if (TogglePressed(BindTogglePickups, global.TogglePickupsBind, keyboard, pad, padIndex))
-            {
-                global.ShowPickups.Value = !global.ShowPickups.Value;
-                visibilityChanged = true;
-            }
-
-            if (TogglePressed(BindToggleSmashables, global.ToggleSmashablesBind, keyboard, pad, padIndex))
-            {
-                global.ShowSmashables.Value = !global.ShowSmashables.Value;
-                visibilityChanged = true;
-            }
-
-            if (TogglePressed(BindToggleMapEntities, global.ToggleMapEntitiesBind, keyboard, pad, padIndex))
-            {
-                global.ShowMapEntities.Value = !global.ShowMapEntities.Value;
                 visibilityChanged = true;
             }
 
