@@ -72,6 +72,9 @@ public class LevelDevTools : MenuLevel
 
     private TabFocus _tabFocus = TabFocus.List;
     private int _visibleRows = 8;
+    private int _lastSelectedIndex = -1;
+    private int _edgeNextMs;
+    private bool _edgeScrolling;
     private bool _xHeld;
     private bool _zHeld;
 
@@ -98,6 +101,9 @@ public class LevelDevTools : MenuLevel
         _switchHeld = false;
         _selectedIndex = 0;
         _scrollIndex = 0;
+        _lastSelectedIndex = -1;
+        _edgeNextMs = 0;
+        _edgeScrolling = false;
         CloseToGameplay = false;
 
         var keyboard = GlobalInputMgr.ks;
@@ -145,6 +151,9 @@ public class LevelDevTools : MenuLevel
 
     private void RefreshDisplayedConfigs()
     {
+        _lastSelectedIndex = -1;
+        _edgeNextMs = 0;
+        _edgeScrolling = false;
         if (_modTabs.Count == 0)
         {
             _catTabs.Clear();
@@ -524,7 +533,7 @@ public class LevelDevTools : MenuLevel
 
     private bool HandleMouseInput(Player p)
     {
-        if (p.ID != GameStateManager.mainPlayerIdx || !MouseMgr.isActive)
+        if (p.ID != GameStateManager.mainPlayerIdx)
             return false;
 
         var mouse = MouseMgr.mLoc;
@@ -540,30 +549,21 @@ public class LevelDevTools : MenuLevel
             MouseMgr.isScrollUp = 0f;
             MouseMgr.isScrollDown = 0f;
 
-            if (_displayedConfigs.Count <= 0) return true;
-            
-            if (up)
+            if (_displayedConfigs.Count > 0)
             {
-                if (_selectedIndex > 0)
-                    SetSelected(_selectedIndex - 1);
-                else if (SaS1DevTools.WrapUp.Value)
-                    SetSelected(_displayedConfigs.Count - 1);
+                var rows = Math.Max(1, _visibleRows);
+                var maxScroll = Math.Max(0, _displayedConfigs.Count - rows);
+                _scrollIndex = Clamp(_scrollIndex + (up ? 1 : -1), 0, maxScroll);
+                _tabFocus = TabFocus.List;
+                _fast = false;
+                _edgeNextMs = unchecked(Environment.TickCount + 140);
             }
-            else
-            {
-                if (_selectedIndex < _displayedConfigs.Count - 1)
-                    SetSelected(_selectedIndex + 1);
-                else if (SaS1DevTools.WrapDown.Value)
-                    SetSelected(0);
-            }
-
-            _tabFocus = TabFocus.List;
-            _fast = false;
-            MenuSound.PlaySelect();
-            EnsureVisible();
 
             return true;
         }
+
+        if (!MouseMgr.isActive)
+            return false;
 
         if (leftClick && _modTabHitRects != null)
             for (var t = 0; t < _modTabHitRects.Length && t < _modTabs.Count; t++)
@@ -628,6 +628,9 @@ public class LevelDevTools : MenuLevel
 
         foreach (var hit in _itemHitRects.Where(hit => PointInRect(mouse, hit.Rect)))
         {
+            if (_edgeScrolling && !leftClick && !rightClick)
+                continue;
+
             switch (moved)
             {
                 case true when hit.Index != _selectedIndex:
@@ -1152,13 +1155,42 @@ public class LevelDevTools : MenuLevel
         var rowHeight = Math.Max(14, (int)(BaseItemHeight * s));
         _visibleRows = Math.Max(1, listHeight / rowHeight);
 
-        if (_selectedIndex < _scrollIndex)
-            _scrollIndex = _selectedIndex;
-        if (_selectedIndex >= _scrollIndex + _visibleRows)
-            _scrollIndex = _selectedIndex - _visibleRows + 1;
+        if (_selectedIndex != _lastSelectedIndex)
+        {
+            _lastSelectedIndex = _selectedIndex;
+            EnsureVisible();
+        }
 
         var maxScroll = Math.Max(0, _displayedConfigs.Count - _visibleRows);
         _scrollIndex = Clamp(_scrollIndex, 0, maxScroll);
+
+        _edgeScrolling = false;
+        if (MouseMgr.isActive && _rebindCapture == null && _displayedConfigs.Count > _visibleRows)
+        {
+            var mouse = MouseMgr.mLoc;
+            if (mouse.X > inner.X && mouse.X < inner.Right)
+            {
+                var band = Math.Max(16, rowHeight * 3 / 2);
+                var dir = 0;
+                if (mouse.Y >= listTop && mouse.Y <= listTop + band)
+                    dir = -1;
+                else if (mouse.Y >= listBottom - band && mouse.Y <= listBottom)
+                    dir = 1;
+
+                if (dir != 0)
+                {
+                    _edgeScrolling = true;
+                    var now = Environment.TickCount;
+                    if (unchecked(now - _edgeNextMs) >= 0)
+                    {
+                        _scrollIndex = Clamp(_scrollIndex + dir, 0, maxScroll);
+                        _edgeNextMs = unchecked(now + 140);
+                    }
+                }
+            }
+        }
+        if (!_edgeScrolling)
+            _edgeNextMs = 0;
 
         _itemHitRects.Clear();
         var listWidth = inner.Width;
