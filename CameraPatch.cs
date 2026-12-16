@@ -20,8 +20,8 @@ namespace SaS1DevTools;
 ///     Free camera, camera zoom and camera input.
 ///     CamMgr still owns the normal follow camera. The free camera is applied as a postfix so
 ///     the game's own camera state is not destroyed and closing freecam smoothly returns to
-///     the player. Non-freecam zoom is applied only around the world draw so the gameplay
-///     camera never converges to a zoomed value.
+///     the player. Non-freecam zoom is applied around the whole game draw so post-draw
+///     overlays see the same camera, then restored in the Draw finalizer.
 /// </summary>
 [HarmonyPatch]
 internal static class CameraPatch
@@ -457,9 +457,10 @@ internal static class CameraPatch
     }
 
     /// <summary>
-    ///     Apply the outside-freecam zoom multiplier for the duration of one world draw.
-    ///     The multiplier is not written back to CamMgr or ScrollManager, so the gameplay
-    ///     camera keeps its own zoom state and the next frame does not feed the zoom back.
+    ///     Apply the outside-freecam zoom multiplier for the whole game draw.
+    ///     The multiplier is not written back to CamMgr, so the gameplay camera keeps its own
+    ///     zoom state and the next frame does not feed the zoom back. The Draw finalizer restores
+    ///     ScrollManager after postfix overlays have run.
     /// </summary>
     [HarmonyPatch(typeof(GameDraw), "DrawGame")]
     [HarmonyPrefix]
@@ -496,9 +497,9 @@ internal static class CameraPatch
         }
     }
 
-    [HarmonyPatch(typeof(GameDraw), "DrawGame")]
+    [HarmonyPatch(typeof(GameDraw), "Draw")]
     [HarmonyFinalizer]
-    private static void DrawGame_Finalizer()
+    private static void Draw_Finalizer()
     {
         if (_zoomApplied)
             RestoreZoom();
