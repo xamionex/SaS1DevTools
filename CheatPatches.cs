@@ -25,11 +25,15 @@ internal static class CheatPatches
     private static readonly AccessTools.FieldRef<CharUpdate, Character> UpdateChar =
         AccessTools.FieldRefAccess<CharUpdate, Character>("c");
 
+    private static readonly AccessTools.FieldRef<CharUpdateDeath, Character> DeathChar =
+        AccessTools.FieldRefAccess<CharUpdateDeath, Character>("c");
+
     private static readonly AccessTools.FieldRef<CharMovement, Character> MovementChar =
         AccessTools.FieldRefAccess<CharMovement, Character>("c");
 
     private static readonly Dictionary<int, int> ExtraJumpsUsed = new();
     private static readonly Dictionary<int, Vector2> NoClipHold = new();
+    private static readonly Dictionary<int, float> LastHp = new();
 
     private static bool _hotkeyHeld;
 
@@ -103,6 +107,8 @@ internal static class CheatPatches
             c.hp = c.stats.GetMaxHP();
             c.mp = c.stats.GetMaxMP();
         }
+
+        LastHp[c.playerIdx] = c.hp;
 
         if (cheats.InfiniteStamina.Value)
             c.stamina = c.stats.GetMaxSP();
@@ -397,11 +403,18 @@ internal static class CheatPatches
 
     [HarmonyPatch(typeof(HitDamage), "Damage")]
     [HarmonyPrefix]
-    private static bool HitDamage_Damage_Prefix(Character c)
+    private static bool HitDamage_Damage_Prefix(Character c, bool block)
     {
         var cheats = GetCheats(c);
         if (cheats == null)
             return true;
+
+        // A blocked big hit gets a longer recoil than other blocked hits. Use the normal one.
+        if (block && cheats.Unstaggerable.Value && c.anim.animName == "bblockabs")
+        {
+            c.anim.SetAnimation("blockabs", true, true);
+            c.traj.X = (c.face - 0.5f) * -500f;
+        }
 
         return !cheats.Invulnerable.Value && !cheats.Godmode.Value;
     }
@@ -438,6 +451,46 @@ internal static class CheatPatches
 
         if (cheats.Invulnerable.Value || cheats.Godmode.Value)
             p = 0f;
+    }
+
+    /// <summary>
+    ///     Fall kills, traps and finishers set health to zero directly, past the damage patches.
+    ///     Undo that right before the game starts the death.
+    /// </summary>
+    [HarmonyPatch(typeof(CharUpdateDeath), "UpdateDeath")]
+    [HarmonyPrefix]
+    // ReSharper disable once InconsistentNaming
+    private static void UpdateDeath_Prefix(CharUpdateDeath __instance)
+    {
+        var c = DeathChar(__instance);
+        if (c == null || c.hp > 0f || c.dyingFrame > 0f)
+            return;
+
+        var cheats = GetCheats(c);
+        if (cheats == null || (!cheats.Invulnerable.Value && !cheats.Godmode.Value))
+            return;
+
+        var max = c.stats.GetMaxHP();
+        var restored = LastHp.TryGetValue(c.playerIdx, out var last) && last > 0f ? Math.Min(last, max) : max;
+        c.hp = cheats.Godmode.Value ? max : restored;
+
+        // These animations end in a corpse and never return control.
+        if (c.anim.animName is "hitlanddie" or "stomped" or "eatenend" or "devouredend")
+            c.anim.SetAnimation("idle");
+    }
+
+    /// <summary>A broken guard keeps the block instead of staggering.</summary>
+    [HarmonyPatch(typeof(HitAnim), "DoStagger")]
+    [HarmonyPrefix]
+    // ReSharper disable once InconsistentNaming
+    private static bool DoStagger_Prefix(Character c, bool block, ref bool __result)
+    {
+        var cheats = GetCheats(c);
+        if (cheats == null || !cheats.Unstaggerable.Value)
+            return true;
+
+        __result = block;
+        return false;
     }
 
     [HarmonyPatch(typeof(HitAnim), "DoHitAnim")]
