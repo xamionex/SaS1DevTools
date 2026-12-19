@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
 using HarmonyLib;
 using MapEdit;
@@ -40,7 +41,8 @@ internal static class CameraPatch
     private static readonly bool[] KbHeld = new bool[BindCount];
     private static readonly bool[,] PadHeld = new bool[BindCount, 4];
 
-    private static GamePadState _prevPad;
+    private static readonly GamePadState[] PrevPads = new GamePadState[4];
+    private static readonly List<int> Pads = [];
     private static int _lastInputFrame = -1;
     private static int _lastSpeedDownTime;
     private static int _lastSpeedUpTime;
@@ -92,21 +94,21 @@ internal static class CameraPatch
             }
 
             var keyboard = GlobalInputMgr.ks;
-            var pad = GetMainGamePad();
-            var padIndex = GetMainGamePadIndex();
-
-            if (IsMenuOpen())
+            if (IsMenuOpen(MainPlayer()))
             {
                 ResetHeld();
-                _prevPad = pad;
+                for (var i = 0; i < PrevPads.Length; i++)
+                    PrevPads[i] = GamePad.GetState((PlayerIndex)i);
                 return;
             }
 
-            if (TogglePressed(BindFreecam, global.FreecamBind, keyboard, pad, padIndex))
+            FindPads();
+
+            if (TogglePressed(BindFreecam, global.FreecamBind, keyboard))
                 global.ToggleFreeCam();
 
             var visibilityChanged = false;
-            if (TogglePressed(BindToggleHud, global.ToggleHudBind, keyboard, pad, padIndex))
+            if (TogglePressed(BindToggleHud, global.ToggleHudBind, keyboard))
             {
                 global.ShowHud.Value = !global.ShowHud.Value;
                 visibilityChanged = true;
@@ -115,10 +117,20 @@ internal static class CameraPatch
             if (visibilityChanged)
                 SaS1DevTools.Instance?.Config?.Save();
 
-            ProcessFreecamInput(global, keyboard, pad);
-            ProcessNonFreecamZoomInput(global, keyboard, pad);
+            if (global.FreeCamActive)
+                ProcessFreecamKeyboard(global, keyboard);
+            else
+                ProcessZoomKeyboard(global, keyboard);
 
-            _prevPad = pad;
+            foreach (var index in Pads)
+            {
+                var pad = GamePad.GetState((PlayerIndex)index);
+                if (global.FreeCamActive)
+                    ProcessFreecamPad(global, pad, PrevPads[index]);
+                else
+                    ProcessZoomPad(global, pad);
+                PrevPads[index] = pad;
+            }
         }
         catch (Exception ex)
         {
@@ -126,24 +138,24 @@ internal static class CameraPatch
         }
     }
 
-    private static void ProcessFreecamInput(GlobalSettings global, KeyboardState keyboard, GamePadState pad)
+    /// <summary>
+    ///     Pan distance of this frame. Scales the per-tick speed to the frame time but caps the
+    ///     multiplier, so a long frame cannot throw the camera across the map.
+    /// </summary>
+    private static float PanStep(GlobalSettings global)
     {
-        if (!global.FreeCamActive)
-            return;
-
-        var tickCount = Environment.TickCount;
-
-        // Pan with WASD. Scale the per-tick speed to the frame time but cap the multiplier
-        // so a long frame cannot throw the camera across the map.
         var frameScale = Game1.frameTime * 60f;
         if (float.IsNaN(frameScale) || float.IsInfinity(frameScale))
-            frameScale = 0f;
-        else if (frameScale > 3f)
-            frameScale = 3f;
-        else if (frameScale < 0f)
-            frameScale = 0f;
+            return 0f;
+        return global.CamSpeed.Value * Clamp(frameScale, 0f, 3f);
+    }
 
-        var pan = global.CamSpeed.Value * frameScale;
+    private static void ProcessFreecamKeyboard(GlobalSettings global, KeyboardState keyboard)
+    {
+        var tickCount = Environment.TickCount;
+
+        // Pan with WASD.
+        var pan = PanStep(global);
         if (keyboard.IsKeyDown(Keys.W))
             global.CamOffsetY -= pan;
         if (keyboard.IsKeyDown(Keys.S))
@@ -178,9 +190,13 @@ internal static class CameraPatch
         zoom = Clamp(zoom, 0.5f, 200f);
         if (Math.Abs(zoom - global.CamZoom.Value) > 0.0001f)
             global.CamZoom.Value = zoom;
+    }
 
-        // Controller: left stick and D-pad pan, A slower, X faster, triggers zoom.
-        var padPan = global.CamSpeed.Value * frameScale;
+    /// <summary>Controller: left stick and D-pad pan, A slower, X faster, triggers zoom.</summary>
+    private static void ProcessFreecamPad(GlobalSettings global, GamePadState pad, GamePadState prevPad)
+    {
+        var tickCount = Environment.TickCount;
+        var padPan = PanStep(global);
         global.CamOffsetX += pad.ThumbSticks.Left.X * padPan;
         global.CamOffsetY -= pad.ThumbSticks.Left.Y * padPan;
 
@@ -193,14 +209,14 @@ internal static class CameraPatch
         if (pad.DPad.Down == ButtonState.Pressed)
             global.CamOffsetY += padPan;
 
-        if (pad.Buttons.A == ButtonState.Pressed && _prevPad.Buttons.A == ButtonState.Released &&
+        if (pad.Buttons.A == ButtonState.Pressed && prevPad.Buttons.A == ButtonState.Released &&
             tickCount - _lastSpeedDownTime >= SpeedThrottleMs)
         {
             global.CamSpeed.Value = Clamp(global.CamSpeed.Value - 1f, 1f, 200f);
             _lastSpeedDownTime = tickCount;
         }
 
-        if (pad.Buttons.X == ButtonState.Pressed && _prevPad.Buttons.X == ButtonState.Released &&
+        if (pad.Buttons.X == ButtonState.Pressed && prevPad.Buttons.X == ButtonState.Released &&
             tickCount - _lastSpeedUpTime >= SpeedThrottleMs)
         {
             global.CamSpeed.Value = Clamp(global.CamSpeed.Value + 1f, 1f, 200f);
@@ -217,43 +233,45 @@ internal static class CameraPatch
             global.CamZoom.Value = padZoom;
     }
 
-    private static void ProcessNonFreecamZoomInput(GlobalSettings global, KeyboardState keyboard, GamePadState pad)
+    private static void ProcessZoomKeyboard(GlobalSettings global, KeyboardState keyboard)
     {
-        if (global.FreeCamActive)
-            return;
+        if (global.ZoomOutBind?.HeldKeyboard(keyboard) == true)
+            StepZoom(global, -ZoomStep);
+        if (global.ZoomInBind?.HeldKeyboard(keyboard) == true)
+            StepZoom(global, ZoomStep);
+    }
 
+    private static void StepZoom(GlobalSettings global, float step)
+    {
+        global.CamZoomNonFreecam.Value = Clamp(global.CamZoomNonFreecam.Value + step, 0.25f, 8f);
+    }
+
+    private static void ProcessZoomPad(GlobalSettings global, GamePadState pad)
+    {
         var tickCount = Environment.TickCount;
 
-        if (global.ZoomOutBind != null &&
-            global.ZoomOutBind.Held(keyboard, pad))
-            global.CamZoomNonFreecam.Value =
-                Clamp(global.CamZoomNonFreecam.Value - ZoomStep, 0.25f, 8f);
-
-        if (global.ZoomInBind != null &&
-            global.ZoomInBind.Held(keyboard, pad))
-            global.CamZoomNonFreecam.Value =
-                Clamp(global.CamZoomNonFreecam.Value + ZoomStep, 0.25f, 8f);
+        if (global.ZoomOutBind?.HeldGamepad(pad) == true)
+            StepZoom(global, -ZoomStep);
+        if (global.ZoomInBind?.HeldGamepad(pad) == true)
+            StepZoom(global, ZoomStep);
 
         if (pad.IsConnected && pad.Buttons.RightStick == ButtonState.Pressed)
         {
             var stickX = pad.ThumbSticks.Left.X;
             if (stickX < -0.3f && tickCount - _lastZoomOutTime >= ZoomThrottleMs)
             {
-                global.CamZoomNonFreecam.Value =
-                    Clamp(global.CamZoomNonFreecam.Value - 0.05f, 0.25f, 8f);
+                StepZoom(global, -0.05f);
                 _lastZoomOutTime = tickCount;
             }
             else if (stickX > 0.3f && tickCount - _lastZoomInTime >= ZoomThrottleMs)
             {
-                global.CamZoomNonFreecam.Value =
-                    Clamp(global.CamZoomNonFreecam.Value + 0.05f, 0.25f, 8f);
+                StepZoom(global, 0.05f);
                 _lastZoomInTime = tickCount;
             }
         }
     }
 
-    private static bool TogglePressed(int idx, Keybind bind, KeyboardState keyboard, GamePadState pad,
-        int padIndex)
+    private static bool TogglePressed(int idx, Keybind bind, KeyboardState keyboard)
     {
         if (bind == null || idx < 0 || idx >= BindCount)
             return false;
@@ -265,8 +283,9 @@ internal static class CameraPatch
             fired = true;
         KbHeld[idx] = kb;
 
-        if (padIndex is >= 0 and < 4)
+        foreach (var padIndex in Pads)
         {
+            var pad = GamePad.GetState((PlayerIndex)padIndex);
             var padHeldNow = pad.IsConnected && bind.HeldGamepad(pad);
             if (padHeldNow && !PadHeld[idx, padIndex])
                 fired = true;
@@ -285,7 +304,7 @@ internal static class CameraPatch
                 PadHeld[i, j] = false;
         }
 
-        _prevPad = default;
+        Array.Clear(PrevPads, 0, PrevPads.Length);
     }
 
     internal static float Clamp(float value, float min, float max)
@@ -295,40 +314,43 @@ internal static class CameraPatch
         return value > max ? max : value;
     }
 
-    private static int GetMainGamePadIndex()
+    private static Player MainPlayer()
     {
         var index = GameStateManager.mainPlayerIdx;
-        if (index < 0 || index >= PlayerMgr.player.Length)
-            return -1;
-
-        var player = PlayerMgr.player[index];
-        if (player is not { active: true })
-            return -1;
-
-        var padIndex = player.gamepadIdx;
-        return padIndex is >= 0 and <= 3 ? padIndex : -1;
+        return index < 0 || index >= PlayerMgr.player.Length ? null : PlayerMgr.player[index];
     }
 
     /// <summary>
-    ///     True while the main player has a menu or dialog open. Global camera and visibility
-    ///     hotkeys are ignored there; the Dev Tools menu rows remain available.
+    ///     Collect the gamepads of all active players, so Player 2 can control the camera too.
+    ///     A player with an open menu keeps their gamepad for the menu.
     /// </summary>
-    private static bool IsMenuOpen()
+    private static void FindPads()
     {
-        var index = GameStateManager.mainPlayerIdx;
-        if (index < 0 || index >= PlayerMgr.player.Length)
-            return false;
+        Pads.Clear();
+        foreach (var player in PlayerMgr.player)
+        {
+            if (player is not { active: true } || player.gamepadIdx is < 0 or > 3 || Pads.Contains(player.gamepadIdx))
+                continue;
 
-        var player = PlayerMgr.player[index];
+            if (!IsMenuOpen(player))
+            {
+                Pads.Add(player.gamepadIdx);
+                continue;
+            }
+
+            PrevPads[player.gamepadIdx] = GamePad.GetState((PlayerIndex)player.gamepadIdx);
+        }
+    }
+
+    /// <summary>
+    ///     True while the player has a menu or dialog open. Global camera and visibility
+    ///     hotkeys are ignored there. The Dev Tools menu rows remain available.
+    /// </summary>
+    private static bool IsMenuOpen(Player player)
+    {
         return player != null &&
                (player.playerInv?.active == true || player.dialog?.active == true ||
                 player.dialog?.menuMgr?.active == true);
-    }
-
-    private static GamePadState GetMainGamePad()
-    {
-        var index = GetMainGamePadIndex();
-        return index < 0 ? default : GamePad.GetState((PlayerIndex)index);
     }
 
     [HarmonyPatch(typeof(PlayerMgr), "Update")]

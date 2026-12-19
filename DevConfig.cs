@@ -17,7 +17,9 @@ internal sealed class DevConfig(
     Keybind keybind = null,
     bool showAsPercent = false,
     Action action = null,
-    double step = 0.0)
+    double step = 0.0,
+    Func<int?> liveGet = null,
+    Action<int> liveSet = null)
 {
     public ConfigEntryBase GlobalEntry { get; } = entry;
     public string ModName { get; private set; } = modName;
@@ -32,6 +34,12 @@ internal sealed class DevConfig(
 
     public bool IsKeybind => Keybind != null;
     public bool IsAction => Action != null;
+
+    /// <summary>A number read from and written to the running game instead of the config.</summary>
+    public bool IsLive => LiveGet != null;
+
+    public Func<int?> LiveGet { get; } = liveGet;
+    public Action<int> LiveSet { get; } = liveSet;
 
     /// <summary>
     ///     Dev Tools creates a separate config entry per player, so a row always maps to one entry.

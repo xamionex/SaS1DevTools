@@ -844,7 +844,7 @@ public class LevelDevTools : MenuLevel
 
     private void ResetOption(DevConfig config)
     {
-        if (config == null || config.IsAction)
+        if (config == null || config.IsAction || config.IsLive)
             return;
 
         if (config.IsKeybind)
@@ -868,6 +868,16 @@ public class LevelDevTools : MenuLevel
         {
             config.Action();
             MenuSound.PlayAccept();
+            return;
+        }
+
+        if (config.IsLive)
+        {
+            if (config.LiveGet() is not { } live)
+                return;
+            var change = (long)(config.Step * (fast ? 10.0 : 1.0)) * (increase ? 1 : -1);
+            config.LiveSet((int)Math.Max(0L, Math.Min(int.MaxValue, live + change)));
+            MenuSound.PlaySelect();
             return;
         }
 
@@ -1053,6 +1063,8 @@ public class LevelDevTools : MenuLevel
     {
         if (config == null || config.IsAction || config.IsKeybind || IsBool(config) || IsEnumOrList(config))
             return false;
+        if (config.IsLive)
+            return true;
 
         var entry = GetActiveEntry(config);
         return entry != null && IsNumeric(entry.SettingType);
@@ -1067,6 +1079,9 @@ public class LevelDevTools : MenuLevel
         {
             return _rebindingConfig == config ? "Press input... (Esc cancels)" : config.Keybind.DisplayString();
         }
+
+        if (config.IsLive)
+            return config.LiveGet()?.ToString(CultureInfo.InvariantCulture) ?? "Not in game";
 
         var entry = GetActiveEntry(config);
         if (entry == null)

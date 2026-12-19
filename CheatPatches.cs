@@ -74,6 +74,7 @@ internal static class CheatPatches
         {
             ApplyGlobals();
             HandleHotkey();
+            StatPatches.Refresh();
 
             if (GameStateManager.gameState != 1)
                 return;

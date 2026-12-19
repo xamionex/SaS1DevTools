@@ -23,6 +23,12 @@ internal sealed class PlayerCheats
     public readonly ConfigEntry<bool> PlayJumpSound;
     public readonly ConfigEntry<bool> Unstaggerable;
 
+    /// <summary>Added to each attribute, in the order of PlayerStats.stat.</summary>
+    public readonly ConfigEntry<int>[] StatBonus;
+
+    internal static readonly string[] StatNames =
+        ["Strength", "Endurance", "Dexterity", "Willpower", "Magic", "Wisdom"];
+
     public PlayerCheats(ConfigFile config, string section, int orderBase)
     {
         Godmode = config.Bind(section, "Godmode", false,
@@ -56,5 +62,15 @@ internal sealed class PlayerCheats
         MovementSpeedMult = config.Bind(section, "MovementSpeedMult", 1f,
             new ConfigDescription("Horizontal run speed multiplier.",
                 new AcceptableValueRange<float>(0.25f, 5f)));
+
+        StatBonus = new ConfigEntry<int>[StatNames.Length];
+        for (var i = 0; i < StatNames.Length; i++)
+        {
+            StatBonus[i] = config.Bind(section, StatNames[i] + "Bonus", 0,
+                new ConfigDescription("Added to " + StatNames[i] +
+                                      ". The save keeps the attributes from your skill tree.",
+                    new AcceptableValueRange<int>(-99, 99)));
+            StatBonus[i].SettingChanged += (_, _) => StatPatches.Changed = true;
+        }
     }
 }

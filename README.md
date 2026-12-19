@@ -18,6 +18,7 @@ Per player:
 - Godmode, invulnerable, infinite stamina, infinite poise, unstaggerable and one hit kill.
 - Infinite jumps, extra jumps, no fall damage, NoClip and movement speed.
 - NoClip speed and a speed boost while Shift or a shoulder button is held.
+- Refill health, focus and stamina, edit salt and gold, and add a bonus to each attribute.
 
 Global:
 
@@ -39,6 +40,7 @@ Settings are in `BepInEx/config/amione.SaS1DevTools.cfg` and in the Dev Tools me
 
 - F9: toggle the menu.
 - F5: toggle freecam. WASD pan, Q/E speed, F/R zoom, Ctrl coarse, Alt fine. Gamepad RS+LS.
+- Both players' gamepads control the camera.
 - F6: toggle the HUD. Gamepad LS+B.
 - F7 and F8: zoom out and in outside freecam. Gamepad RS+D-pad left and RS+D-pad right.
 - Visibility filters are changed in the menu's Visibility category.
@@ -47,6 +49,7 @@ Settings are in `BepInEx/config/amione.SaS1DevTools.cfg` and in the Dev Tools me
 
 ## Limits
 
+- Attribute bonuses are not saved. Equipment that needs the bonus can become unusable without it.
 - Freecam is global. In split-screen both halves use the same view.
 - Visibility filters are visual only. They do not remove collision, interaction or damage.
 - Hiding pickups skips their world glint spawn, but the pickups remain collectable.

@@ -76,6 +76,7 @@ public class SaS1DevTools : BasePlugin
         Player1 = new PlayerCheats(Config, "Player 1", 1);
         Player2 = new PlayerCheats(Config, "Player 2", 1);
         Global = new GlobalSettings(Config);
+        RemoveOldKeybinds();
 
         try
         {
@@ -93,8 +94,8 @@ public class SaS1DevTools : BasePlugin
         SwitchModKeyBind = RegisteredConfigs[RegisteredConfigs.Count - 1].Keybind;
         RegisterConfig(MenuScale, "Dev Tools", "Appearance", "Menu Scale", 1);
 
-        RegisterPlayerEntries("Player 1", Player1);
-        RegisterPlayerEntries("Player 2", Player2);
+        RegisterPlayerEntries("Player 1", Player1, 1);
+        RegisterPlayerEntries("Player 2", Player2, 2);
         HookMatchmakingGuard(Config);
 
         RegisterConfig(Global.ShowHud, "Global", "Visibility", "Show HUD", 1);
@@ -165,7 +166,7 @@ public class SaS1DevTools : BasePlugin
         return true;
     }
 
-    private static void RegisterPlayerEntries(string modName, PlayerCheats cheats)
+    private static void RegisterPlayerEntries(string modName, PlayerCheats cheats, int slot)
     {
         RegisterConfig(cheats.Godmode, modName, "Cheats", "Godmode", 1);
         RegisterConfig(cheats.Invulnerable, modName, "Cheats", "Invulnerable", 2);
@@ -182,6 +183,12 @@ public class SaS1DevTools : BasePlugin
         RegisterConfig(cheats.NoClip, modName, "Movement", "NoClip", 6);
         RegisterConfig(cheats.NoClipSpeed, modName, "Movement", "NoClip Speed", 7);
         RegisterConfig(cheats.MovementSpeedMult, modName, "Movement", "Movement Speed", 8, null, true);
+
+        RegisterAction(modName, "Stats", "Refill Health, Focus and Stamina", 1, delegate { StatPatches.Refill(slot); });
+        RegisterLive(modName, "Stats", "Salt", 2, () => StatPatches.GetSalt(slot), v => StatPatches.SetSalt(slot, v));
+        RegisterLive(modName, "Stats", "Gold", 3, () => StatPatches.GetGold(slot), v => StatPatches.SetGold(slot, v));
+        for (var i = 0; i < cheats.StatBonus.Length; i++)
+            RegisterConfig(cheats.StatBonus[i], modName, "Stats", PlayerCheats.StatNames[i] + " Bonus", 4 + i);
     }
 
     /// <summary>
@@ -225,6 +232,13 @@ public class SaS1DevTools : BasePlugin
             new Keybind(entry)));
     }
 
+    private static void RegisterLive(string modName, string category, string displayName, int order,
+        Func<int?> get, Action<int> set)
+    {
+        RegisteredConfigs.Add(new DevConfig(null, modName, category, displayName, order, step: 100.0,
+            liveGet: get, liveSet: set));
+    }
+
     private static void RegisterAction(string modName, string category, string displayName, int order,
         Action action)
     {
@@ -259,6 +273,24 @@ public class SaS1DevTools : BasePlugin
             Instance?.Global?.ResetCamera();
 
         Instance?.Config?.Save();
+    }
+
+    /// <summary>
+    ///     Drop the visibility keybinds older versions wrote. The file keeps unknown entries, and
+    ///     binding one first is the only way to remove it.
+    /// </summary>
+    private void RemoveOldKeybinds()
+    {
+        foreach (var name in new[]
+                 {
+                     "TogglePlayers", "ToggleNPCs", "ToggleMonsters", "ToggleBosses", "TogglePickups",
+                     "ToggleSmashables", "ToggleMapEntities"
+                 })
+        {
+            var definition = new ConfigDefinition("Keybinds", name);
+            Config.Bind(definition, "");
+            Config.Remove(definition);
+        }
     }
 
     private void StartConfigWatcher()
