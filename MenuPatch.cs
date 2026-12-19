@@ -1,6 +1,7 @@
 using System;
 using DialogEdit;
 using HarmonyLib;
+using Microsoft.Xna.Framework;
 using ProjectTower.character;
 using ProjectTower.gamestate;
 using ProjectTower.hud;
@@ -28,6 +29,10 @@ internal static class MenuPatch
 
     private const int MainLevel = 1;
     private const int PauseLevel = 17;
+    private const int PausePanelCategory = 26;
+
+    private static readonly Action<MenuMgr, float, Rectangle> DrawMenus =
+        AccessTools.MethodDelegate<Action<MenuMgr, float, Rectangle>>(AccessTools.Method(typeof(MenuMgr), "Draw"));
 
     [HarmonyPatch(typeof(MenuMgr), "Init")]
     [HarmonyPostfix]
@@ -169,6 +174,32 @@ internal static class MenuPatch
         p?.menuMgr.DoLevelTrans(42);
         return false;
 
+    }
+
+    /// <summary>
+    ///     The pause panel draws the vanilla select and back hint below any menu it hosts, under the Dev Tools tooltip.
+    ///     While this menu is visible, draw only the panel and its menus because the menu has its own controls footer.
+    ///     __runOriginal is false when another menu mod already drew the panel.
+    /// </summary>
+    [HarmonyPatch(typeof(InvPicker), "Draw")]
+    [HarmonyPrefix]
+    // ReSharper disable InconsistentNaming
+    public static bool InvPicker_Draw_Prefix(InvPicker __instance, float scale, Rectangle dRect, Player ___p,
+        bool __runOriginal)
+    // ReSharper restore InconsistentNaming
+    {
+        if (!__runOriginal)
+            return false;
+
+        var levels = ___p?.menuMgr?.menuLevel;
+        if (__instance.category != PausePanelCategory || levels == null || levels.Length <= DevToolsLevel ||
+            levels[DevToolsLevel].alpha <= 0f)
+            return true;
+
+        dRect.X += (int)(__instance.alpha * 20f);
+        InterfaceRender.DrawRect(dRect, __instance.alpha * 0.7f, 4);
+        DrawMenus(___p.menuMgr, scale, dRect);
+        return false;
     }
 
     /// <summary>

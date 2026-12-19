@@ -19,6 +19,7 @@ internal sealed class PlayerCheats
     public readonly ConfigEntry<bool> NoClip;
     public readonly ConfigEntry<float> NoClipSpeed;
     public readonly ConfigEntry<bool> NoFallDamage;
+    public readonly ConfigEntry<bool> OneHitKill;
     public readonly ConfigEntry<bool> PlayJumpSound;
     public readonly ConfigEntry<bool> Unstaggerable;
 
@@ -34,6 +35,8 @@ internal sealed class PlayerCheats
             "Refill poise every frame.");
         Unstaggerable = config.Bind(section, "Unstaggerable", false,
             "Skip the hit stagger and hit launch animation chosen by HitAnim.");
+        OneHitKill = config.Bind(section, "OneHitKill", false,
+            "Kill any non-player character with a single damaging hit. This includes bosses and NPCs.");
         PlayJumpSound = config.Bind(section, "PlayJumpSound", true,
             "Play the jump sound when an extra jump is used.");
         InfiniteJumps = config.Bind(section, "InfiniteJumps", false,

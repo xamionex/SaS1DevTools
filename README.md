@@ -15,7 +15,7 @@ This mod is part of the Salt and Sacrifice mod port for Salt and Sanctuary. It r
 
 Per player:
 
-- Godmode, invulnerable, infinite stamina, infinite poise and unstaggerable.
+- Godmode, invulnerable, infinite stamina, infinite poise, unstaggerable and one hit kill.
 - Infinite jumps, extra jumps, no fall damage, NoClip and movement speed.
 - NoClip speed and a speed boost while Shift or a shoulder button is held.
 
@@ -50,6 +50,7 @@ Settings are in `BepInEx/config/amione.SaS1DevTools.cfg` and in the Dev Tools me
 - Freecam is global. In split-screen both halves use the same view.
 - Visibility filters are visual only. They do not remove collision, interaction or damage.
 - Hiding pickups skips their world glint spawn, but the pickups remain collectable.
+- One Hit Kill also works on bosses and NPCs you can damage. Boss phases may be skipped, and a killed NPC may stay dead in your save.
 - No Fall Damage does not stop instant-death map columns.
 - HUD, FPS and monster info are reasserted every frame, so these settings win over the game's
   built-in debug toggles while DevTools is loaded.

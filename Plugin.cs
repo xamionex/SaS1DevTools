@@ -172,6 +172,7 @@ public class SaS1DevTools : BasePlugin
         RegisterConfig(cheats.InfiniteStamina, modName, "Cheats", "Infinite Stamina", 3);
         RegisterConfig(cheats.InfinitePoise, modName, "Cheats", "Infinite Poise", 4);
         RegisterConfig(cheats.Unstaggerable, modName, "Cheats", "Unstaggerable", 5);
+        RegisterConfig(cheats.OneHitKill, modName, "Cheats", "One Hit Kill", 6);
 
         RegisterConfig(cheats.PlayJumpSound, modName, "Movement", "Play Jump Sound", 1);
         RegisterConfig(cheats.InfiniteJumps, modName, "Movement", "Infinite Jumps", 2);

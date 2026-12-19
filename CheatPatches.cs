@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using HarmonyLib;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
@@ -9,6 +10,7 @@ using ProjectTower.character.update;
 using ProjectTower.debug;
 using ProjectTower.gamestate;
 using ProjectTower.hit;
+using ProjectTower.particles;
 using ProjectTower.player;
 
 namespace SaS1DevTools;
@@ -402,6 +404,26 @@ internal static class CheatPatches
             return true;
 
         return !cheats.Invulnerable.Value && !cheats.Godmode.Value;
+    }
+
+    /// <summary>
+    ///     Runs before the hit's death check, so kills award loot and salt like any other.
+    ///     Blocked hits skip that check and fall back to the game's per-update death handling.
+    /// </summary>
+    [HarmonyPatch(typeof(HitDamage), "Damage")]
+    [HarmonyPostfix]
+    private static void HitDamage_Damage_Postfix(Character c, Particle p)
+    {
+        if (c == null || c.playerIdx >= 0 || c.hp <= 0f || p.owner < 0 || p.owner >= CharMgr.character.Length)
+            return;
+
+        var cheats = GetCheats(CharMgr.character[p.owner]);
+        if (cheats == null || !cheats.OneHitKill.Value)
+            return;
+
+        // Some hits carry only status effects and must stay harmless.
+        if (HitManager.hVal.Any(value => value > 0f))
+            c.hp = 0f;
     }
 
     [HarmonyPatch(typeof(CharUpdate), "ReduceHealth")]
