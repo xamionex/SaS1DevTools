@@ -158,7 +158,7 @@ internal static class CheatPatches
 
         var current = player.menuMgr.curLev;
 
-        var pad = GamePad.GetState(GetGamePadIndex(player));
+        var pad = GetPlayerGamePad(player);
         var held = SaS1DevTools.Instance.Global.ToggleDevMenu.Held(GlobalInputMgr.ks, pad);
         var pressed = held && !_hotkeyHeld;
         _hotkeyHeld = held;
@@ -181,13 +181,15 @@ internal static class CheatPatches
         }
     }
 
-    private static PlayerIndex GetGamePadIndex(Player player)
+    // A player without a controller gets none, and Player 1 gets none while sharing a controller with the co-op player, because the game gives a shared controller to the co-op player.
+    private static GamePadState GetPlayerGamePad(Player player)
     {
         var index = player.gamepadIdx;
-        if (index is < 0 or > 3)
-            index = 0;
+        if (index is < 0 or > 3 ||
+            GameStateManager.IsGamepadUsedByCoopPlayer(player.ID == GameStateManager.mainPlayerIdx ? 0 : 1, index))
+            return default;
 
-        return (PlayerIndex)index;
+        return GamePad.GetState((PlayerIndex)index);
     }
 
     private static bool IsNoClipBoost(Character c)
@@ -200,7 +202,7 @@ internal static class CheatPatches
         if (player == null)
             return false;
 
-        var pad = GamePad.GetState(GetGamePadIndex(player));
+        var pad = GetPlayerGamePad(player);
         return pad.IsButtonDown(Buttons.LeftShoulder) || pad.IsButtonDown(Buttons.RightShoulder) ||
                pad.IsButtonDown(Buttons.LeftTrigger) || pad.IsButtonDown(Buttons.RightTrigger);
     }
