@@ -21,7 +21,8 @@ public class SaS1DevTools : BasePlugin
     internal static ConfigEntry<bool> WrapDown;
     internal static ConfigEntry<bool> WrapUp;
     internal static ConfigEntry<bool> RememberLastPosition;
-    internal static ConfigEntry<float> MenuScale;
+    internal static ConfigEntry<float> MenuWidth;
+    internal static ConfigEntry<float> MenuHeight;
     internal static ConfigEntry<string> SwitchModKey;
     internal static Keybind SwitchModKeyBind;
 
@@ -69,9 +70,12 @@ public class SaS1DevTools : BasePlugin
             "When on, reopening the menu restores the last tab and row.");
         SwitchModKey = Config.Bind("Navigation", "SwitchModKey", "None|None|0|0|1",
             "Optional key or button combo that switches to the next tab while the menu is open.");
-        MenuScale = Config.Bind("Appearance", "MenuScale", 1.0f,
-            new ConfigDescription("Scales the full screen Dev Tools menu. The in-game menu uses the pause panel size.",
+        MenuWidth = Config.Bind("Appearance", "MenuWidth", 1.0f,
+            new ConfigDescription("Width of the full screen Dev Tools menu. The in game menu uses the pause panel size.",
                 new AcceptableValueRange<float>(0.5f, 2f)));
+        MenuHeight = Config.Bind("Appearance", "MenuHeight", 1.0f,
+            new ConfigDescription("Height of the full screen Dev Tools menu. The in game menu uses the pause panel size.",
+                new AcceptableValueRange<float>(0.5f, 1.6f)));
 
         Player1 = new PlayerCheats(Config, "Player 1", 1);
         Player2 = new PlayerCheats(Config, "Player 2", 1);
@@ -92,7 +96,8 @@ public class SaS1DevTools : BasePlugin
         RegisterConfig(RememberLastPosition, "Dev Tools", "Navigation", "Remember Last Position", 3);
         RegisterKeybind(SwitchModKey, "Dev Tools", "Navigation", "Switch Tab", 4);
         SwitchModKeyBind = RegisteredConfigs[RegisteredConfigs.Count - 1].Keybind;
-        RegisterConfig(MenuScale, "Dev Tools", "Appearance", "Menu Scale", 1);
+        RegisterConfig(MenuWidth, "Dev Tools", "Appearance", "Menu Width", 1);
+        RegisterConfig(MenuHeight, "Dev Tools", "Appearance", "Menu Height", 2);
 
         RegisterPlayerEntries("Player 1", Player1, 1);
         RegisterPlayerEntries("Player 2", Player2, 2);
